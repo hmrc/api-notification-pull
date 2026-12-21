@@ -16,23 +16,24 @@
 
 package unit.connectors
 
-import com.github.tomakehurst.wiremock.client.WireMock.{verify => wverify, _}
+import com.github.tomakehurst.wiremock.client.WireMock.{verify as wverify, *}
 import com.github.tomakehurst.wiremock.matching.UrlPattern
 import org.scalatest.concurrent.{Eventually, ScalaFutures}
+import org.scalatest.time.{Millis, Seconds, Span}
 import org.scalatest.{BeforeAndAfterAll, BeforeAndAfterEach}
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.http.ContentTypes.XML
-import play.api.http.HeaderNames._
-import play.api.http.Status._
+import play.api.http.HeaderNames.*
+import play.api.http.Status.*
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json.{stringify, toJson}
 import uk.gov.hmrc.apinotificationpull.connectors.ApiNotificationQueueConnector
 import uk.gov.hmrc.apinotificationpull.model.{Notification, Notifications}
-import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.http.client.HttpClientV2
+import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.play.bootstrap.http.HttpClientV2Provider
 import unit.util.RequestHeaders.{ClientId, X_CLIENT_ID_HEADER_NAME}
 import util.ExternalServicesConfig.{Host, Port}
@@ -46,8 +47,11 @@ class ApiNotificationQueueConnectorSpec extends UnitSpec with ScalaFutures with 
       "microservice.services.api-notification-queue.host" -> Host,
       "microservice.services.api-notification-queue.port" -> Port
     ).overrides(
-    bind[HttpClientV2].toProvider[HttpClientV2Provider]
-  ).build()
+      bind[HttpClientV2].toProvider[HttpClientV2Provider]
+    ).build()
+
+  implicit override val patienceConfig: PatienceConfig =
+    PatienceConfig(timeout = Span(5, Seconds), interval = Span(50, Millis))
 
   lazy val connector: ApiNotificationQueueConnector = app.injector.instanceOf[ApiNotificationQueueConnector]
 
@@ -140,7 +144,7 @@ class ApiNotificationQueueConnectorSpec extends UnitSpec with ScalaFutures with 
         val notification = Notification(notificationId, Map(CONTENT_TYPE -> XML), notificationPayload)
 
         stubFor(get(urlEqualTo(s"/notification/$notificationId"))
-            .withHeader(USER_AGENT, equalTo("api-notification-pull"))
+          .withHeader(USER_AGENT, equalTo("api-notification-pull"))
           .willReturn(
             aResponse()
               .withStatus(OK)
